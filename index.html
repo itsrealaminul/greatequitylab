@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreatEquity: Free Demo Trading Challenge</title>
+<style>
+body{margin:0;background:#0b1512;color:#eef7f2;font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:20px}
+section{background:#13241e;border-radius:12px;padding:16px;margin:12px 0}
+input,button{width:100%;box-sizing:border-box;min-height:46px;margin-top:10px;border-radius:10px;border:1px solid #2f4d40;background:#0b1512;color:#eef7f2;padding:0 12px;font:inherit}
+button{background:#4ade9a;color:#07110d;font-weight:700;border:0}
+button.alt{background:#24392f;color:#eef7f2}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #24392f;padding:8px 0}
+b.big{font-size:2.2rem;display:block}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h2>Great<span style="color:#4ade9a">Equity</span></h2>
+<p id="msg" role="status"></p>
+
+<div id="guest">
+  <h1>Prove your discipline. Pay nothing.</h1>
+  <section>
+    <input id="name" placeholder="Display name (sign up)">
+    <input id="email" type="email" placeholder="Email">
+    <input id="pass" type="password" placeholder="Password (min 6)">
+    <button id="signup">Sign up</button>
+    <button id="login" class="alt">Log in</button>
+  </section>
+</div>
+
+<div id="app" hidden>
+  <button id="join">Join free challenge</button>
+  <div id="dash">
+    <section>Balance<b class="big" id="bal"></b><span id="stat"></span></section>
+    <section>
+      <div class="row"><span>XAUUSD</span><b id="price">-</b></div>
+      <input id="lots" type="number" step="0.01" value="0.01" aria-label="Lot size">
+      <input id="sl" type="number" step="0.01" placeholder="Stop loss price (required)">
+      <input id="tp" type="number" step="0.01" placeholder="Take profit price">
+      <button id="buy">Buy</button>
+      <button id="sell" class="alt">Sell</button>
+      <button id="close" class="alt">Close open trade</button>
+    </section>
+    <section><b>Trades</b><div id="hist"></div></section>
+  </div>
+  <section><b>Leaderboard</b><div id="board"></div></section>
+  <button id="logout" class="alt">Log out</button>
+</div>
+
+<section><b>Rules</b><p>$10,000 virtual balance. Target 8%. Daily loss 4% (resets 00:00 UTC). Max drawdown 8%. At least 5 trading days. Demo only: no real money, fees or payouts.</p></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Paste your project values (anon key only, never the service role key)
+const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t || '';
+
+function list(el, rows) {
+  el.replaceChildren(...rows.map(([a, b]) => {
+    const d = document.createElement('div'); d.className = 'row';
+    for (const v of [a, b]) { const s = document.createElement('span'); s.textContent = v; d.append(s); }
+    return d;
+  }));
+}
+
+async function api(body) {
+  const { data: { session } } = await db.auth.getSession();
+  const r = await fetch('/api/trade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  $('price').textContent = d.price + (d.open ? '' : ' (market closed)');
+}
+
+async function refresh(action) {
+  const { data: { session } } = await db.auth.getSession();
+  $('guest').hidden = !!session;
+  $('app').hidden = !session;
+  if (!session) return;
+  const { data: acc } = await db.from('accounts').select('*').order('created_at', { ascending: false }).limit(1);
+  $('join').hidden = acc.length > 0;
+  $('dash').hidden = acc.length === 0;
+  const { data: ch } = await db.from('challenges').select('id').eq('is_active', true).limit(1);
+  const board = await db.rpc('leaderboard', { p_challenge: ch[0].id });
+  list($('board'), (board.data || []).map(x => [x.display_name, x.return_pct + '% ' + x.status]));
+  if (!acc.length) return;
+  try { await api(action || { action: 'sync' }); say(''); } catch (e) { say(e.message); }
+  const { data: a } = await db.from('accounts').select('*').eq('id', acc[0].id).single();
+  $('bal').textContent = '$' + Number(a.balance).toLocaleString('en-US');
+  $('stat').textContent = a.status + (a.fail_reason ? ': ' + a.fail_reason : '');
+  const { data: t } = await db.from('trades').select('*').eq('account_id', a.id).order('opened_at', { ascending: false }).limit(30);
+  list($('hist'), t.map(x => [x.side.toUpperCase() + ' ' + x.lots + ' @ ' + x.open_price, x.closed_at ? '$' + x.pnl : 'Open']));
+}
+
+$('signup').onclick = async () => {
+  const { data, error } = await db.auth.signUp({ email: $('email').value, password: $('pass').value });
+  if (error) return say(error.message);
+  if (!data.session) return say('Check your email to confirm, then log in.');
+  if ($('name').value.trim().length > 1)
+    await db.from('profiles').update({ display_name: $('name').value.trim() }).eq('id', data.user.id);
+  refresh();
+};
+$('login').onclick = async () => {
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
+  error ? say(error.message) : refresh();
+};
+$('logout').onclick = async () => { await db.auth.signOut(); refresh(); };
+$('join').onclick = async () => {
+  const { data } = await db.from('challenges').select('id').eq('is_active', true).limit(1);
+  const { error } = await db.rpc('join_challenge', { p_challenge: data[0].id });
+  error ? say(error.message) : refresh();
+};
+for (const side of ['buy', 'sell']) $(side).onclick = () =>
+  refresh({ action: 'open', side, lots: +$('lots').value, sl: +$('sl').value, tp: +$('tp').value });
+$('close').onclick = () => refresh({ action: 'close' });
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+</script>
+</body>
+</html>
