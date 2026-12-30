@@ -4,74 +4,150 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GreatEquityLab: Practice Prop Firm Rules for Free</title>
-<meta name="description" content="Free practice platform for prop firm challenge rules. No real money, fees or payouts.">
+<meta name="description" content="Free practice platform for prop firm challenge rules on XAUUSD. No real money, fees or payouts.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0b1512;color:#eef7f2;font:16px/1.5 system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:20px}
-section{background:#13241e;border-radius:12px;padding:16px;margin:12px 0}
-input,button{width:100%;box-sizing:border-box;min-height:46px;margin-top:10px;border-radius:10px;border:1px solid #2f4d40;background:#0b1512;color:#eef7f2;padding:0 12px;font:inherit}
-button{background:#4ade9a;color:#07110d;font-weight:700;border:0}
-button.alt{background:#24392f;color:#eef7f2}
-.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #24392f;padding:8px 0}
-b.big{font-size:2.2rem;display:block}
-[hidden]{display:none}
+:root{--bg:#07100d;--card:rgba(22,42,34,.72);--line:#24443a;--text:#effaf5;--mute:#9dbbaf;--mint:#4ade9a;--red:#ff8f7d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(70% 45% at 50% 0,#123a2b,transparent),var(--bg);color:var(--text);font:16px/1.6 Sora,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.2rem}
+i{color:var(--mint);font-style:normal}
+.tag{font-size:.75rem;font-weight:400;border:1px solid var(--line);border-radius:99px;padding:4px 12px;color:var(--mute)}
+h1{font-size:2.1rem;line-height:1.2;margin:36px 0 8px}
+p{color:var(--mute);margin:6px 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0;animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+input,select{width:100%;min-height:48px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:#0a1813;color:var(--text);padding:0 14px;font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:var(--mint);color:#052016;font:600 1rem Sora,sans-serif;cursor:pointer;transition:transform .12s,filter .2s}
+button:hover{filter:brightness(1.1)}
+button:active{transform:scale(.96)}
+button.alt{background:#20382f;color:var(--text)}
+button.sell{background:var(--red)}
+button.link{background:none;color:var(--mint);min-height:36px;font-weight:400}
+button:disabled{opacity:.7;cursor:wait}
+button.busy::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabs,.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}
+.big{display:block;font-size:2.4rem;font-weight:800}
+label.check{display:flex;gap:10px;margin-top:12px;font-size:.85rem;color:var(--mute)}
+label.check input{width:18px;min-height:18px;margin:3px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140px);width:min(90%,480px);background:#f1fff8;color:#062016;padding:14px 18px;border-radius:12px;font-weight:600;transition:transform .35s;z-index:9;visibility:hidden}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+#toast.bad{background:#ffe1dc;color:#3b0a03}
+nav{display:flex;gap:18px;justify-content:center;padding:12px}
+a{color:var(--mint)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h2>Great<span style="color:#4ade9a">Equity</span>Lab</h2>
-<p>Practice only. No real money, fees or payouts.</p>
-<p id="msg" role="status"></p>
+<header><span>Great<i>Equity</i>Lab</span><span class="tag">Practice only</span></header>
 
 <div id="guest">
-  <h1>Prove your discipline. Pay nothing.</h1>
+  <h1>Prove your discipline. <i>Pay nothing.</i></h1>
+  <p>Trade a $5,000 to $100,000 virtual account under real challenge-style rules.</p>
   <section>
-    <input id="name" placeholder="Display name (sign up)">
-    <input id="email" type="email" placeholder="Email">
-    <input id="pass" type="password" placeholder="Password (min 6)">
-    <button id="signup">Sign up</button>
-    <button id="login" class="alt">Log in</button>
+    <div class="tabs"><button id="tabUp">Sign up</button><button id="tabIn" class="alt">Log in</button></div>
+    <form id="auth">
+      <input id="user" placeholder="Username (a-z, 0-9, _)" autocomplete="username" maxlength="20">
+      <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="pass" type="password" placeholder="Password (min 6)" minlength="6" required>
+      <label class="check"><input type="checkbox" id="show">Show password</label>
+      <label class="check" id="optRow"><input type="checkbox" id="opt">Email me news and offers, including prop firm promotions. I can turn this off anytime.</label>
+      <button id="go">Create account</button>
+    </form>
+    <button id="forgot" class="link">Forgot password?</button>
   </section>
 </div>
 
+<section id="reset" hidden>
+  <b>Set a new password</b>
+  <input id="newpass" type="password" placeholder="New password (min 6)">
+  <button id="save">Save password</button>
+</section>
+
 <div id="app" hidden>
-  <button id="join">Join free challenge</button>
+  <h1>Hello, <i id="who">Trader</i></h1>
+  <section><b>Start a new challenge</b>
+    <select id="program"><option>2-Step</option><option>1-Step</option><option>Instant</option></select>
+    <select id="size"></select>
+    <p id="rules"></p>
+    <button id="join">Start free challenge</button>
+  </section>
   <div id="dash">
-    <section>Balance<b class="big" id="bal"></b><span id="stat"></span></section>
+    <section><select id="acc" aria-label="Your account"></select>
+      <span class="big" id="bal">-</span><span id="stat"></span><div id="stats"></div></section>
     <section>
-      <div class="row"><span>XAUUSD</span><b id="price">-</b></div>
+      <div class="row"><span>XAUUSD (spread 0.30)</span><b id="price">-</b></div>
       <input id="lots" type="number" step="0.01" value="0.01" aria-label="Lot size">
       <input id="sl" type="number" step="0.01" placeholder="Stop loss price (required)">
       <input id="tp" type="number" step="0.01" placeholder="Take profit price">
-      <button id="buy">Buy</button>
-      <button id="sell" class="alt">Sell</button>
-      <button id="close" class="alt">Close open trade</button>
+      <div class="two"><button id="sell" class="sell">Sell</button><button id="buy">Buy</button></div>
     </section>
-    <section><b>Trades</b><div id="hist"></div></section>
+    <section><b>Open trades</b><div id="open"></div></section>
+    <section><b>History</b><div id="hist"></div></section>
   </div>
   <section><b>Leaderboard</b><div id="board"></div></section>
-  <button id="logout" class="alt">Log out</button>
+  <section>
+    <b>Profile</b>
+    <input id="uname" placeholder="Choose a username" maxlength="20">
+    <label class="check"><input type="checkbox" id="opt2">Email me news and offers</label>
+    <button id="profile" class="alt">Save profile</button>
+    <button id="logout" class="link">Log out</button>
+  </section>
 </div>
 
-<section><b>Rules</b><p>$10,000 virtual balance. Target 8%. Daily loss 4% (resets 00:00 UTC). Max drawdown 8%. At least 5 trading days. Demo only: no real money, fees or payouts.</p></section>
+<section><p>Simulated results only: no real money, fees or payouts. A simulated Funded stage pays nothing. Daily loss resets 00:00 UTC.</p></section>
+<nav id="social"></nav>
 </main>
+<div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// Paste your project values (anon key only, never the service role key)
 const SUPABASE_URL = 'https://isotdtmtswuyrfzriexb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_GW2HW4RN2HdP_8FwwMfo6Q_B3jA3U5M';
+// Paste your links between the quotes. Empty links stay hidden.
+const SOCIAL = { Telegram: 'https://t.me/GreatEquityLab', Twitter: 'https://x.com/GreatEquityLab', Discord: '' };
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-const say = t => $('msg').textContent = t || '';
+let mode = 'up', recovering = location.hash.includes('type=recovery'), timer;
 
-function list(el, rows) {
-  el.replaceChildren(...rows.map(([a, b]) => {
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text;
+  t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(timer);
+  timer = setTimeout(() => t.className = '', 4500);
+}
+
+// Shows a spinner while working and reports any error
+async function busy(btn, job) {
+  btn.disabled = true; btn.classList.add('busy');
+  try { await job(); } catch (e) { toast(e.message, true); }
+  btn.disabled = false; btn.classList.remove('busy');
+}
+const check = r => { if (r.error) throw r.error; return r.data; };
+
+function list(el, rows, empty) {
+  if (!rows.length) { el.textContent = empty; return; }
+  el.replaceChildren(...rows.map(cols => {
     const d = document.createElement('div'); d.className = 'row';
-    for (const v of [a, b]) { const s = document.createElement('span'); s.textContent = v; d.append(s); }
+    for (const v of cols) { const s = document.createElement('span'); s.textContent = v; d.append(s); }
     return d;
   }));
+}
+
+function setMode(m) {
+  mode = m;
+  $('tabUp').className = m === 'up' ? '' : 'alt';
+  $('tabIn').className = m === 'in' ? '' : 'alt';
+  $('user').hidden = $('optRow').hidden = m !== 'up';
+  $('go').textContent = m === 'up' ? 'Create account' : 'Log in';
 }
 
 async function api(body) {
@@ -82,54 +158,171 @@ async function api(body) {
     body: JSON.stringify(body)
   });
   const d = await r.json();
-  if (!r.ok) throw new Error(d.error);
+  if (!r.ok) throw new Error(d.error || 'Server error');
   $('price').textContent = d.price + (d.open ? '' : ' (market closed)');
+  return d;
 }
 
 async function refresh(action) {
   const { data: { session } } = await db.auth.getSession();
-  $('guest').hidden = !!session;
-  $('app').hidden = !session;
-  if (!session) return;
-  const { data: acc } = await db.from('accounts').select('*').order('created_at', { ascending: false }).limit(1);
-  $('join').hidden = acc.length > 0;
-  $('dash').hidden = acc.length === 0;
-  const { data: ch } = await db.from('challenges').select('id').eq('is_active', true).limit(1);
-  const board = await db.rpc('leaderboard', { p_challenge: ch[0].id });
-  list($('board'), (board.data || []).map(x => [x.display_name, x.return_pct + '% ' + x.status]));
-  if (!acc.length) return;
-  try { await api(action || { action: 'sync' }); say(''); } catch (e) { say(e.message); }
-  const { data: a } = await db.from('accounts').select('*').eq('id', acc[0].id).single();
-  $('bal').textContent = '$' + Number(a.balance).toLocaleString('en-US');
-  $('stat').textContent = a.status + (a.fail_reason ? ': ' + a.fail_reason : '');
-  const { data: t } = await db.from('trades').select('*').eq('account_id', a.id).order('opened_at', { ascending: false }).limit(30);
-  list($('hist'), t.map(x => [x.side.toUpperCase() + ' ' + x.lots + ' @ ' + x.open_price, x.closed_at ? '$' + x.pnl : 'Open']));
+  $('reset').hidden = !recovering;
+  $('guest').hidden = !!session || recovering;
+  $('app').hidden = !session || recovering;
+  if (!session || recovering) return;
+
+  const me = check(await db.from('profiles').select('*').eq('id', session.user.id).single());
+  $('who').textContent = me.username || me.display_name;
+  if (document.activeElement !== $('uname')) {
+    $('uname').value = me.username || '';
+    $('opt2').checked = me.marketing_opt_in;
+  }
+  if (!plans.length) {
+    plans = check(await db.from('challenges').select('*').eq('is_active', true).order('start_balance'));
+    showPlan();
+  }
+  const board = check(await db.rpc('leaderboard_all'));
+  list($('board'), board.map((x, i) => [(i + 1) + '. ' + x.display_name + ' (' + x.plan + ')', x.return_pct + '%']), 'No traders yet.');
+  const accounts = check(await db.from('accounts').select('*, challenges(name)').order('created_at', { ascending: false }));
+  $('dash').hidden = !accounts.length;
+  if (!accounts.length) return;
+  if (!accounts.some(a => a.id === current)) current = accounts[0].id;
+  $('acc').replaceChildren(...accounts.map(a => new Option(a.challenges.name + ' #' + a.id + ' (' + a.status + ')', a.id, false, a.id === current)));
+
+  let d;
+  try { d = await api({ account: current, ...(action || { action: 'sync' }) }); }
+  catch (e) {
+    d = await api({ account: current }).catch(() => null);
+    if (d) show(d);
+    await trades();
+    throw e;
+  }
+  show(d);
+  await trades();
 }
 
-$('signup').onclick = async () => {
-  const { data, error } = await db.auth.signUp({ email: $('email').value, password: $('pass').value });
-  if (error) return say(error.message);
-  if (!data.session) return say('Check your email to confirm, then log in.');
-  if ($('name').value.trim().length > 1)
-    await db.from('profiles').update({ display_name: $('name').value.trim() }).eq('id', data.user.id);
-  refresh();
-};
-$('login').onclick = async () => {
-  const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
-  error ? say(error.message) : refresh();
-};
-$('logout').onclick = async () => { await db.auth.signOut(); refresh(); };
-$('join').onclick = async () => {
-  const { data } = await db.from('challenges').select('id').eq('is_active', true).limit(1);
-  const { error } = await db.rpc('join_challenge', { p_challenge: data[0].id });
-  error ? say(error.message) : refresh();
-};
-for (const side of ['buy', 'sell']) $(side).onclick = () =>
-  refresh({ action: 'open', side, lots: +$('lots').value, sl: +$('sl').value, tp: +$('tp').value });
-$('close').onclick = () => refresh({ action: 'close' });
+const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+let plans = [], current = null;
 
-refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+function showPlan() {
+  const mine = plans.filter(p => p.program === $('program').value);
+  const keep = $('size').selectedIndex;
+  $('size').replaceChildren(...mine.map(p => new Option(money(p.start_balance), p.id)));
+  $('size').selectedIndex = Math.max(keep, 0);
+  showRules();
+}
+function showRules() {
+  const p = plans.find(x => x.id == $('size').value);
+  if (!p) return;
+  const target = p.phases === 2 ? 'Target ' + +p.profit_target_pct + '% then ' + +p.target2_pct + '%. '
+    : p.phases === 1 ? 'Target ' + +p.profit_target_pct + '%. ' : 'No target. ';
+  $('rules').textContent = target + 'Daily loss ' + +p.daily_loss_pct + '%. Max drawdown ' + +p.max_drawdown_pct + '% ' +
+    (p.is_trailing ? '(trailing)' : '(static)') + '. Min ' + p.min_trading_days + ' trading days. ' +
+    (p.consistency_pct ? 'Best day up to ' + +p.consistency_pct + '% of profit. ' : '') + 'Max ' + +p.max_lots + ' lots.';
+}
+function show(d) {
+  $('bal').textContent = money(d.balance);
+  $('stat').textContent = (d.funded ? 'Funded (simulated)' : 'Phase ' + d.phase) + ' · ' + d.status + (d.reason ? ': ' + d.reason : '');
+  const rows = [['Equity', money(d.equity)], ['Daily loss level', money(d.daily_floor)], ['Max drawdown level', money(d.max_floor)],
+    ['Trading days', d.days + ' / ' + d.min_days]];
+  if (d.target) rows.push(['Target balance', money(d.target)]);
+  if (d.consistency) rows.push(['Best day share', (d.best_share ?? 0) + '% (max ' + +d.consistency + '%)']);
+  list($('stats'), rows, '');
+}
+async function trades() {
+  const t = check(await db.from('trades').select('*').eq('account_id', current).order('opened_at', { ascending: false }).limit(50));
+  const text = x => x.side.toUpperCase() + ' ' + x.lots + ' @ ' + x.open_price;
+  list($('hist'), t.filter(x => x.closed_at).map(x => [text(x), '$' + x.pnl]), 'No closed trades yet.');
+  const open = t.filter(x => !x.closed_at);
+  list($('open'), open.map(x => [text(x), 'SL ' + x.stop_loss]), 'No open trades.');
+  const rows = [...$('open').querySelectorAll('.row')];
+  open.forEach((x, i) => {
+    const b = document.createElement('button');
+    b.className = 'alt'; b.textContent = 'Close this trade';
+    b.onclick = () => trade(b, { action: 'close', trade: x.id }, 'Trade closed');
+    rows[i].after(b);
+  });
+}
+
+$('tabUp').onclick = () => setMode('up');
+$('tabIn').onclick = () => setMode('in');
+$('show').onchange = e => $('pass').type = e.target.checked ? 'text' : 'password';
+
+$('auth').onsubmit = e => {
+  e.preventDefault();
+  busy($('go'), async () => {
+    const email = $('email').value.trim(), password = $('pass').value;
+    if (mode === 'in') {
+      check(await db.auth.signInWithPassword({ email, password }));
+      toast('Welcome back');
+    } else {
+      const username = $('user').value.trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Username: 3-20 letters, numbers or _');
+      if (!check(await db.rpc('username_available', { p_name: username }))) throw new Error('Username is taken');
+      const data = check(await db.auth.signUp({ email, password, options: {
+        data: { username, marketing_opt_in: String($('opt').checked) }, emailRedirectTo: location.origin } }));
+      if (!data.session) return toast('Check your email to confirm, then log in');
+      toast('Account created');
+    }
+    await refresh();
+  });
+};
+
+$('forgot').onclick = () => busy($('forgot'), async () => {
+  const email = $('email').value.trim();
+  if (!email) throw new Error('Type your email first');
+  check(await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin }));
+  toast('If that email is registered, a reset link is on its way');
+});
+
+$('save').onclick = () => busy($('save'), async () => {
+  check(await db.auth.updateUser({ password: $('newpass').value }));
+  recovering = false;
+  history.replaceState(null, '', location.pathname);
+  toast('Password changed');
+  await refresh();
+});
+
+$('profile').onclick = () => busy($('profile'), async () => {
+  const username = $('uname').value.trim().toLowerCase();
+  if (username && !/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Username: 3-20 letters, numbers or _');
+  const { data: { session } } = await db.auth.getSession();
+  const { error } = await db.from('profiles').update({ username: username || null, marketing_opt_in: $('opt2').checked }).eq('id', session.user.id);
+  if (error) throw new Error(error.code === '23505' ? 'Username is taken' : error.message);
+  toast('Profile saved');
+  await refresh();
+});
+
+$('logout').onclick = () => busy($('logout'), async () => {
+  check(await db.auth.signOut());
+  toast('Logged out');
+  await refresh();
+});
+
+$('program').onchange = showPlan;
+$('size').onchange = showRules;
+$('acc').onchange = () => { current = +$('acc').value; safeRefresh(); };
+$('join').onclick = () => busy($('join'), async () => {
+  current = check(await db.rpc('join_challenge', { p_challenge: +$('size').value }));
+  toast('Challenge started. Good luck');
+  await refresh();
+});
+
+const trade = (btn, body, done) => busy(btn, async () => { await refresh(body); toast(done); });
+for (const side of ['buy', 'sell']) $(side).onclick = () =>
+  trade($(side), { action: 'open', side, lots: +$('lots').value, sl: +$('sl').value, tp: +$('tp').value }, 'Trade opened');
+
+for (const [name, url] of Object.entries(SOCIAL)) if (url) {
+  const a = document.createElement('a');
+  a.textContent = name; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  $('social').append(a);
+}
+
+db.auth.onAuthStateChange(event => {
+  if (event === 'PASSWORD_RECOVERY') { recovering = true; setTimeout(() => refresh(), 0); }
+});
+const safeRefresh = () => refresh().catch(e => toast(e.message, true));
+safeRefresh();
+setInterval(() => { if (!document.hidden) safeRefresh(); }, 60000);
 </script>
 </body>
 </html>
