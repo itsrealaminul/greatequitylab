@@ -20,23 +20,23 @@ module.exports = async (req, res) => {
     if (!auth.ok) return res.status(401).json({ error: 'Login required' });
     const user = await auth.json();
 
-    const { action = 'sync', side, lots, sl, tp } = req.body || {};
+    let { action = 'sync', account, side, lots, sl, tp, trade } = req.body || {};
     const q = await quote();
     if (!q.open) {
       if (action !== 'sync') return res.status(400).json({ error: 'Market is closed' });
-      return res.json({ price: q.price, open: false });
+      action = 'info';
     }
     const r = await fetch(`${url}/rest/v1/rpc/trade_action`, {
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        p_user: user.id, p_action: action, p_price: q.price,
-        p_side: side || null, p_lots: lots || null, p_sl: sl || null, p_tp: tp || null
+        p_user: user.id, p_account: account, p_action: action, p_price: q.price,
+        p_side: side || null, p_lots: lots || null, p_sl: sl || null, p_tp: tp || null, p_trade: trade || null
       })
     });
     const data = await r.json();
     if (!r.ok) return res.status(400).json({ error: data.message });
-    res.json({ ...data, price: q.price, open: true });
+    res.json({ ...data, price: q.price, open: q.open });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
